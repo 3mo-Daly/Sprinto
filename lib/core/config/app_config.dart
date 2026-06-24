@@ -6,7 +6,7 @@
 abstract final class AppConfig {
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://api.sprinto.example.com',
+    defaultValue: 'https://dalyy-sprinto-backend.hf.space',
   );
 
   /// Generous timeouts: the backend runs on a free tier and may cold-start.
