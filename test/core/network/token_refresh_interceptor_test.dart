@@ -61,7 +61,10 @@ void main() {
   late DioAdapter bareAdapter;
 
   setUp(() {
-    tokenProvider = _FakeTokenProvider(access: 'old-access', refresh: 'refresh-1');
+    tokenProvider = _FakeTokenProvider(
+      access: 'old-access',
+      refresh: 'refresh-1',
+    );
     eventBus = AuthEventBus();
     events = <AuthEvent>[];
     eventSub = eventBus.stream.listen(events.add);
@@ -99,41 +102,43 @@ void main() {
     );
   }
 
-  test('single 401 triggers one refresh and replays with the new bearer',
-      () async {
-    dioAdapter.onGet(
-      protected,
-      (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
-    );
-    stubRefreshSuccess();
-    bareAdapter.onGet(
-      protected,
-      (server) => server.reply(200, <String, dynamic>{'ok': true}),
-    );
+  test(
+    'single 401 triggers one refresh and replays with the new bearer',
+    () async {
+      dioAdapter.onGet(
+        protected,
+        (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
+      );
+      stubRefreshSuccess();
+      bareAdapter.onGet(
+        protected,
+        (server) => server.reply(200, <String, dynamic>{'ok': true}),
+      );
 
-    // Record the bearer the replay actually carried.
-    String? replayBearer;
-    bareDio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          if (options.path == protected) {
-            replayBearer = options.headers['Authorization'] as String?;
-          }
-          handler.next(options);
-        },
-      ),
-    );
+      // Record the bearer the replay actually carried.
+      String? replayBearer;
+      bareDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path == protected) {
+              replayBearer = options.headers['Authorization'] as String?;
+            }
+            handler.next(options);
+          },
+        ),
+      );
 
-    final response = await dio.get<Map<String, dynamic>>(protected);
+      final response = await dio.get<Map<String, dynamic>>(protected);
 
-    expect(response.statusCode, 200);
-    expect(response.data, <String, dynamic>{'ok': true});
-    expect(replayBearer, 'Bearer new-access');
-    expect(tokenProvider.saveCount, 1);
-    expect(tokenProvider.access, 'new-access');
-    expect(tokenProvider.refresh, 'refresh-2');
-    expect(events, isEmpty);
-  });
+      expect(response.statusCode, 200);
+      expect(response.data, <String, dynamic>{'ok': true});
+      expect(replayBearer, 'Bearer new-access');
+      expect(tokenProvider.saveCount, 1);
+      expect(tokenProvider.access, 'new-access');
+      expect(tokenProvider.refresh, 'refresh-2');
+      expect(events, isEmpty);
+    },
+  );
 
   test('concurrent 401s trigger exactly one /auth/refresh', () async {
     dioAdapter.onGet(
@@ -146,11 +151,13 @@ void main() {
       (server) => server.reply(200, <String, dynamic>{'ok': true}),
     );
 
-    final responses = await Future.wait<Response<dynamic>>(<Future<Response<dynamic>>>[
-      dio.get<dynamic>(protected),
-      dio.get<dynamic>(protected),
-      dio.get<dynamic>(protected),
-    ]);
+    final responses = await Future.wait<Response<dynamic>>(
+      <Future<Response<dynamic>>>[
+        dio.get<dynamic>(protected),
+        dio.get<dynamic>(protected),
+        dio.get<dynamic>(protected),
+      ],
+    );
 
     expect(responses.every((r) => r.statusCode == 200), isTrue);
     // The dedup guard means the 2nd and 3rd requests reuse the rotated token.
@@ -159,28 +166,30 @@ void main() {
     expect(events, isEmpty);
   });
 
-  test('failed refresh clears tokens, emits SessionExpired once, and rejects',
-      () async {
-    dioAdapter.onGet(
-      protected,
-      (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
-    );
-    bareAdapter.onPost(
-      refreshPath,
-      (server) => server.reply(401, <String, dynamic>{'detail': 'invalid'}),
-      data: <String, dynamic>{'refresh_token': 'refresh-1'},
-    );
+  test(
+    'failed refresh clears tokens, emits SessionExpired once, and rejects',
+    () async {
+      dioAdapter.onGet(
+        protected,
+        (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
+      );
+      bareAdapter.onPost(
+        refreshPath,
+        (server) => server.reply(401, <String, dynamic>{'detail': 'invalid'}),
+        data: <String, dynamic>{'refresh_token': 'refresh-1'},
+      );
 
-    await expectLater(
-      dio.get<dynamic>(protected),
-      throwsA(isA<DioException>()),
-    );
+      await expectLater(
+        dio.get<dynamic>(protected),
+        throwsA(isA<DioException>()),
+      );
 
-    expect(tokenProvider.saveCount, 0);
-    expect(tokenProvider.clearCount, 1);
-    expect(tokenProvider.access, isNull);
-    expect(events, <AuthEvent>[AuthEvent.sessionExpired]);
-  });
+      expect(tokenProvider.saveCount, 0);
+      expect(tokenProvider.clearCount, 1);
+      expect(tokenProvider.access, isNull);
+      expect(events, <AuthEvent>[AuthEvent.sessionExpired]);
+    },
+  );
 
   test('a retried request that 401s again does not loop', () async {
     dioAdapter.onGet(
@@ -204,55 +213,57 @@ void main() {
     expect(events, isEmpty);
   });
 
-  test('replay carries the full original request, not just the new bearer',
-      () async {
-    const path = '/things';
-    // A POST with a body and a query string that must survive the round-trip.
-    dioAdapter.onPost(
-      path,
-      (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
-      data: <String, dynamic>{'name': 'widget'},
-      queryParameters: <String, dynamic>{'notify': 'true'},
-    );
-    stubRefreshSuccess();
-    bareAdapter.onPost(
-      path,
-      (server) => server.reply(201, <String, dynamic>{'id': 't1'}),
-      data: <String, dynamic>{'name': 'widget'},
-      queryParameters: <String, dynamic>{'notify': 'true'},
-    );
+  test(
+    'replay carries the full original request, not just the new bearer',
+    () async {
+      const path = '/things';
+      // A POST with a body and a query string that must survive the round-trip.
+      dioAdapter.onPost(
+        path,
+        (server) => server.reply(401, <String, dynamic>{'detail': 'expired'}),
+        data: <String, dynamic>{'name': 'widget'},
+        queryParameters: <String, dynamic>{'notify': 'true'},
+      );
+      stubRefreshSuccess();
+      bareAdapter.onPost(
+        path,
+        (server) => server.reply(201, <String, dynamic>{'id': 't1'}),
+        data: <String, dynamic>{'name': 'widget'},
+        queryParameters: <String, dynamic>{'notify': 'true'},
+      );
 
-    // Capture exactly what the replay sent on the bare client.
-    String? replayedMethod;
-    Object? replayedBody;
-    Map<String, dynamic>? replayedQuery;
-    String? replayedBearer;
-    bareDio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          if (options.path == path) {
-            replayedMethod = options.method;
-            replayedBody = options.data;
-            replayedQuery = options.queryParameters;
-            replayedBearer = options.headers['Authorization'] as String?;
-          }
-          handler.next(options);
-        },
-      ),
-    );
+      // Capture exactly what the replay sent on the bare client.
+      String? replayedMethod;
+      Object? replayedBody;
+      Map<String, dynamic>? replayedQuery;
+      String? replayedBearer;
+      bareDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path == path) {
+              replayedMethod = options.method;
+              replayedBody = options.data;
+              replayedQuery = options.queryParameters;
+              replayedBearer = options.headers['Authorization'] as String?;
+            }
+            handler.next(options);
+          },
+        ),
+      );
 
-    final response = await dio.post<Map<String, dynamic>>(
-      path,
-      data: <String, dynamic>{'name': 'widget'},
-      queryParameters: <String, dynamic>{'notify': 'true'},
-    );
+      final response = await dio.post<Map<String, dynamic>>(
+        path,
+        data: <String, dynamic>{'name': 'widget'},
+        queryParameters: <String, dynamic>{'notify': 'true'},
+      );
 
-    expect(response.statusCode, 201);
-    expect(replayedMethod, 'POST');
-    expect(replayedBody, <String, dynamic>{'name': 'widget'});
-    expect(replayedQuery, <String, dynamic>{'notify': 'true'});
-    expect(replayedBearer, 'Bearer new-access');
-  });
+      expect(response.statusCode, 201);
+      expect(replayedMethod, 'POST');
+      expect(replayedBody, <String, dynamic>{'name': 'widget'});
+      expect(replayedQuery, <String, dynamic>{'notify': 'true'});
+      expect(replayedBearer, 'Bearer new-access');
+    },
+  );
 
   test('non-401 errors pass straight through without refreshing', () async {
     dioAdapter.onGet(
