@@ -24,6 +24,13 @@ import 'package:sprinto/features/projects/data/repositories/project_repository_i
 import 'package:sprinto/features/projects/domain/repositories/project_repository.dart';
 import 'package:sprinto/features/projects/domain/usecases/get_projects.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
+import 'package:sprinto/features/tasks/data/datasources/task_remote_datasource.dart';
+import 'package:sprinto/features/tasks/data/repositories/task_repository_impl.dart';
+import 'package:sprinto/features/tasks/domain/repositories/task_repository.dart';
+import 'package:sprinto/features/tasks/domain/usecases/add_task.dart';
+import 'package:sprinto/features/tasks/domain/usecases/get_tasks_for_project.dart';
+import 'package:sprinto/features/tasks/domain/usecases/update_task_status.dart';
+import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
 
 /// The service locator.
 final GetIt getIt = GetIt.instance;
@@ -80,6 +87,25 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(() => GetProjects(getIt()))
     // Route-scoped, so a factory: a fresh cubit per Home route visit.
     ..registerFactory(() => ProjectsCubit(getIt()))
+    // ---- Tasks feature ----
+    ..registerLazySingleton<TaskRemoteDataSource>(
+      () => TaskRemoteDataSourceImpl(getIt()),
+    )
+    ..registerLazySingleton<TaskRepository>(
+      () => TaskRepositoryImpl(remote: getIt()),
+    )
+    ..registerLazySingleton(() => GetTasksForProject(getIt()))
+    ..registerLazySingleton(() => AddTask(getIt()))
+    ..registerLazySingleton(() => UpdateTaskStatus(getIt()))
+    // Route-scoped with the project id passed in at the details route.
+    ..registerFactoryParam<TasksCubit, String, void>(
+      (projectId, _) => TasksCubit(
+        getTasks: getIt(),
+        addTask: getIt(),
+        updateTaskStatus: getIt(),
+        projectId: projectId,
+      ),
+    )
     // ---- Global Cubits (singletons because they live for the whole app) ----
     ..registerLazySingleton<AuthCubit>(
       () => AuthCubit(

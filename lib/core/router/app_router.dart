@@ -14,6 +14,7 @@ import 'package:sprinto/features/profile/presentation/pages/profile_page.dart';
 import 'package:sprinto/features/projects/domain/entities/project.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 import 'package:sprinto/features/projects/presentation/pages/home_page.dart';
+import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
 import 'package:sprinto/features/tasks/presentation/pages/project_details_page.dart';
 
 /// Owns the app's [GoRouter] and its single, centralized auth redirect.
@@ -75,10 +76,21 @@ class AppRouter {
         path: RouteNames.projectDetails,
         redirect: (context, state) =>
             state.extra is Project ? null : RouteNames.home,
-        pageBuilder: (context, state) => _fadePage(
-          ProjectDetailsPage(project: state.extra! as Project),
-          state,
-        ),
+        pageBuilder: (context, state) {
+          final project = state.extra! as Project;
+          return _fadePage(
+            // TasksCubit is scoped to this route with the project id injected.
+            BlocProvider<TasksCubit>(
+              create: (_) {
+                final cubit = getIt<TasksCubit>(param1: project.id);
+                unawaited(cubit.loadTasks());
+                return cubit;
+              },
+              child: ProjectDetailsPage(project: project),
+            ),
+            state,
+          );
+        },
       ),
     ],
   );
