@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:sprinto/core/error/exceptions.dart';
+import 'package:sprinto/core/error/failure_mapper.dart';
 import 'package:sprinto/core/error/failures.dart';
 import 'package:sprinto/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:sprinto/features/auth/data/datasources/auth_remote_datasource.dart';
@@ -28,7 +29,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.cacheSession(response);
       return Right(response.user);
     } on AppException catch (error) {
-      return Left(_toFailure(error));
+      return Left(error.toFailure());
     }
   }
 
@@ -47,7 +48,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.cacheSession(response);
       return Right(response.user);
     } on AppException catch (error) {
-      return Left(_toFailure(error));
+      return Left(error.toFailure());
     }
   }
 
@@ -58,7 +59,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.cacheUser(user);
       return Right(user);
     } on AppException catch (error) {
-      return Left(_toFailure(error));
+      return Left(error.toFailure());
     }
   }
 
@@ -74,7 +75,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final user = await _local.getCachedUser();
       return Right<Failure, User?>(user);
     } on AppException catch (error) {
-      return Left(_toFailure(error));
+      return Left(error.toFailure());
     }
   }
 
@@ -84,17 +85,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.clearSession();
       return const Right(unit);
     } on AppException catch (error) {
-      return Left(_toFailure(error));
+      return Left(error.toFailure());
     }
-  }
-
-  /// Exhaustive mapping from data-layer exceptions to domain failures.
-  Failure _toFailure(AppException exception) {
-    return switch (exception) {
-      NetworkException() => NetworkFailure(exception.message),
-      AuthException() => AuthFailure(exception.message),
-      CacheException() => CacheFailure(exception.message),
-      ServerException() => ServerFailure(exception.message),
-    };
   }
 }
