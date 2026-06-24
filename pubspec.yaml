@@ -1,0 +1,90 @@
+name: sprinto
+description: "Sprinto — a glassmorphic Flutter task manager."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.8
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management — Cubit only, used consistently across every feature.
+  flutter_bloc: ^9.1.1
+
+  # Immutable state classes (sealed/abstract unions) + JSON model codegen.
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.9.0
+
+  # Service-locator DI: repositories/datasources as lazy singletons, Cubits as factories.
+  get_it: ^9.2.1
+
+  # HTTP client with request/error interceptors for auth + token refresh.
+  dio: ^5.9.2
+  pretty_dio_logger: ^1.4.0
+
+  # Both JWTs (the refresh token is the sensitive one) live in the keychain/keystore.
+  flutter_secure_storage: ^9.2.4
+  # Non-sensitive preference (theme mode) — no keychain tax.
+  shared_preferences: ^2.5.5
+
+  # Declarative navigation with a single reactive auth redirect.
+  go_router: ^17.3.0
+
+  # Read-through cache for offline-tolerant reads (community-maintained Hive).
+  hive_ce: ^2.19.3
+  hive_ce_flutter: ^2.3.4
+
+  # Functional error handling — Either<Failure, T> across the data/domain seam.
+  fpdart: ^1.2.0
+
+  # Value equality for pure-Dart domain entities.
+  equatable: ^2.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Strict analyzer ruleset; the tree is kept at zero warnings.
+  very_good_analysis: ^10.1.0
+
+  # Codegen for freezed states and json_serializable models.
+  build_runner: ^2.15.0
+  freezed: ^3.2.3
+  json_serializable: ^6.11.2
+
+  # Testing: Cubit state assertions, mocking, and a Dio mock adapter.
+  bloc_test: ^10.0.0
+  mocktail: ^1.0.5
+  http_mock_adapter: ^0.6.1
+
+# path_provider's newest platform implementations adopted native build hooks
+# (via objective_c / jni). `dart compile` — and therefore build_runner's
+# code generation — rejects any package graph containing build hooks on the
+# current SDK. We pin to the last hook-free versions; for our path-only usage
+# the runtime behavior is identical.
+dependency_overrides:
+  path_provider_android: 2.2.22
+  path_provider_foundation: 2.5.1
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    # Plus Jakarta Sans is bundled (not google_fonts) for offline robustness
+    # and to avoid a first-frame fallback flash. OFL license, see assets/fonts/OFL.txt.
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
