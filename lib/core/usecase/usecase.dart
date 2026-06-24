@@ -7,10 +7,8 @@ import 'package:sprinto/core/error/failures.dart';
 /// [Out] is the success type; [Params] is the input. Every use case returns an
 /// `Either<Failure, Out>`, so error handling is explicit at the call site and
 /// failures never surface as thrown exceptions above the data layer.
-// A deliberate single-method contract: every feature's use cases implement it,
-// giving a uniform, mockable, discoverable type. The function-typedef the lint
-// suggests would lose that.
-// ignore: one_member_abstracts
+/// A deliberate single-method contract: every feature's use cases implement it,
+/// giving a uniform, mockable, discoverable call site.
 abstract interface class UseCase<Out, Params> {
   Future<Either<Failure, Out>> call(Params params);
 }

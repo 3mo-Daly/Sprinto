@@ -1,13 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sprinto/core/di/injection.dart';
 import 'package:sprinto/core/router/route_names.dart';
+import 'package:sprinto/core/widgets/scaffold_with_nav.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:sprinto/features/auth/presentation/pages/login_page.dart';
 import 'package:sprinto/features/auth/presentation/pages/register_page.dart';
 import 'package:sprinto/features/auth/presentation/pages/splash_page.dart';
+import 'package:sprinto/features/profile/presentation/pages/profile_page.dart';
+import 'package:sprinto/features/projects/domain/entities/project.dart';
+import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 import 'package:sprinto/features/projects/presentation/pages/home_page.dart';
+import 'package:sprinto/features/tasks/presentation/pages/project_details_page.dart';
 
 /// Owns the app's [GoRouter] and its single, centralized auth redirect.
 ///
@@ -36,9 +43,42 @@ class AppRouter {
         path: RouteNames.register,
         pageBuilder: (context, state) => _fadePage(const RegisterPage(), state),
       ),
+      // Tabs share the floating glass nav via the shell; only the body swaps.
+      ShellRoute(
+        builder: (context, state, child) => ScaffoldWithNav(child: child),
+        routes: <RouteBase>[
+          GoRoute(
+            path: RouteNames.home,
+            pageBuilder: (context, state) => _fadePage(
+              // ProjectsCubit is scoped to this route and disposed with it.
+              BlocProvider<ProjectsCubit>(
+                create: (_) {
+                  final cubit = getIt<ProjectsCubit>();
+                  unawaited(cubit.loadProjects());
+                  return cubit;
+                },
+                child: const HomePage(),
+              ),
+              state,
+            ),
+          ),
+          GoRoute(
+            path: RouteNames.profile,
+            pageBuilder: (context, state) =>
+                _fadePage(const ProfilePage(), state),
+          ),
+        ],
+      ),
+      // Pushed above the shell (full screen, nav hidden) for the hero transition.
+      // The Project is handed over via `extra`; without it we bounce to Home.
       GoRoute(
-        path: RouteNames.home,
-        pageBuilder: (context, state) => _fadePage(const HomePage(), state),
+        path: RouteNames.projectDetails,
+        redirect: (context, state) =>
+            state.extra is Project ? null : RouteNames.home,
+        pageBuilder: (context, state) => _fadePage(
+          ProjectDetailsPage(project: state.extra! as Project),
+          state,
+        ),
       ),
     ],
   );

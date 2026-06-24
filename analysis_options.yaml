@@ -12,13 +12,11 @@ analyzer:
 
 linter:
   rules:
-    # The app bundles its own font and a bespoke design system, so the 80-column
-    # cap fights readable widget trees more than it helps here.
+    # Bespoke design system; the 80-column cap fights readable widget trees.
     lines_longer_than_80_chars: false
-    # A package-oriented rule. This is an application: we document core
-    # abstractions and reusable widgets at the type level (see the `///` docs
-    # throughout core/), not every field, constructor, and enum value.
+    # App, not a package: types are documented, not every field/enum value.
     public_member_api_docs: false
-    # Dependencies are grouped by role with rationale comments, which reads far
-    # better here than a flat alphabetical list.
+    # Dependencies are grouped by role with rationale, not alphabetically.
     sort_pub_dependencies: false
+    # Single-method repository/datasource/use-case contracts are intentional.
+    one_member_abstracts: false

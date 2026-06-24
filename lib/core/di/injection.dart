@@ -19,6 +19,11 @@ import 'package:sprinto/features/auth/domain/usecases/login.dart';
 import 'package:sprinto/features/auth/domain/usecases/logout.dart';
 import 'package:sprinto/features/auth/domain/usecases/register.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:sprinto/features/projects/data/datasources/project_remote_datasource.dart';
+import 'package:sprinto/features/projects/data/repositories/project_repository_impl.dart';
+import 'package:sprinto/features/projects/domain/repositories/project_repository.dart';
+import 'package:sprinto/features/projects/domain/usecases/get_projects.dart';
+import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 
 /// The service locator.
 final GetIt getIt = GetIt.instance;
@@ -65,6 +70,16 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(() => Logout(getIt()))
     ..registerLazySingleton(() => GetCurrentUser(getIt()))
     ..registerLazySingleton(() => CheckAuthStatus(getIt()))
+    // ---- Projects feature ----
+    ..registerLazySingleton<ProjectRemoteDataSource>(
+      () => ProjectRemoteDataSourceImpl(getIt()),
+    )
+    ..registerLazySingleton<ProjectRepository>(
+      () => ProjectRepositoryImpl(remote: getIt()),
+    )
+    ..registerLazySingleton(() => GetProjects(getIt()))
+    // Route-scoped, so a factory: a fresh cubit per Home route visit.
+    ..registerFactory(() => ProjectsCubit(getIt()))
     // ---- Global Cubits (singletons because they live for the whole app) ----
     ..registerLazySingleton<AuthCubit>(
       () => AuthCubit(
