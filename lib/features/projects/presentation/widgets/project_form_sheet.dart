@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprinto/core/theme/app_spacing.dart';
 import 'package:sprinto/core/theme/glass.dart';
+import 'package:sprinto/core/widgets/glass_bottom_sheet.dart';
 import 'package:sprinto/core/widgets/glass_text_field.dart';
 import 'package:sprinto/core/widgets/primary_button.dart';
 import 'package:sprinto/features/projects/domain/entities/project.dart';
@@ -23,9 +22,9 @@ class ProjectFormData {
   final ProjectStatus status;
 }
 
-/// A glass bottom sheet for creating or editing a project (title, description,
-/// status). Reused for both flows; the caller supplies [onSubmit], which returns
-/// `null` on success or an error message to show inline.
+/// Create/edit form for a project (title, description, status). Reused for both
+/// flows; the caller supplies [onSubmit], which returns `null` on success or an
+/// error message to show inline.
 class ProjectFormSheet extends StatefulWidget {
   const ProjectFormSheet({
     required this.heading,
@@ -52,11 +51,9 @@ class ProjectFormSheet extends StatefulWidget {
     // Forward the Home-scoped cubit so the button's loading state (isMutating)
     // is observable inside the sheet.
     final cubit = context.read<ProjectsCubit>();
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => BlocProvider<ProjectsCubit>.value(
+    return showGlassSheet<void>(
+      context,
+      child: BlocProvider<ProjectsCubit>.value(
         value: cubit,
         child: ProjectFormSheet(
           heading: heading,
@@ -119,106 +116,62 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final glass = context.glass;
-
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: ClipRRect(
-        borderRadius: AppRadius.sheetRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: glass.blurSigma,
-            sigmaY: glass.blurSigma,
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(widget.heading, style: context.text.titleLarge),
+          const SizedBox(height: AppSpacing.x5),
+          GlassTextField(
+            controller: _titleController,
+            label: 'Title',
+            hint: 'Project name',
+            leadingIcon: Icons.folder_outlined,
+            textInputAction: TextInputAction.next,
+            validator: (value) => (value == null || value.trim().isEmpty)
+                ? 'Enter a project title.'
+                : null,
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: glass.surfaceStrong,
-              borderRadius: AppRadius.sheetRadius,
-              border: Border.all(color: glass.border),
+          const SizedBox(height: AppSpacing.x4),
+          GlassTextField(
+            controller: _descriptionController,
+            label: 'Description',
+            hint: 'What is this project about?',
+            maxLines: 3,
+          ),
+          const SizedBox(height: AppSpacing.x5),
+          Text(
+            'STATUS',
+            style: context.text.labelMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
             ),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.x5,
-              AppSpacing.x3,
-              AppSpacing.x5,
-              AppSpacing.x5,
-            ),
-            child: SafeArea(
-              top: false,
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: context.colors.outline,
-                          borderRadius: AppRadius.pillRadius,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.x5),
-                    Text(widget.heading, style: context.text.titleLarge),
-                    const SizedBox(height: AppSpacing.x5),
-                    GlassTextField(
-                      controller: _titleController,
-                      label: 'Title',
-                      hint: 'Project name',
-                      leadingIcon: Icons.folder_outlined,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) =>
-                          (value == null || value.trim().isEmpty)
-                          ? 'Enter a project title.'
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.x4),
-                    GlassTextField(
-                      controller: _descriptionController,
-                      label: 'Description',
-                      hint: 'What is this project about?',
-                      maxLines: 3,
-                    ),
-                    const SizedBox(height: AppSpacing.x5),
-                    Text(
-                      'STATUS',
-                      style: context.text.labelMedium?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.x2),
-                    _StatusSelector(
-                      value: _status,
-                      onChanged: (status) => setState(() => _status = status),
-                    ),
-                    if (_error != null) ...<Widget>[
-                      const SizedBox(height: AppSpacing.x3),
-                      Text(
-                        _error!,
-                        style: context.text.bodySmall?.copyWith(
-                          color: context.status.error.foreground,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.x5),
-                    BlocSelector<ProjectsCubit, ProjectsState, bool>(
-                      selector: (state) => state.isMutating,
-                      builder: (context, isMutating) => PrimaryButton(
-                        label: widget.submitLabel,
-                        isLoading: isMutating,
-                        onPressed: _submit,
-                      ),
-                    ),
-                  ],
-                ),
+          ),
+          const SizedBox(height: AppSpacing.x2),
+          _StatusSelector(
+            value: _status,
+            onChanged: (status) => setState(() => _status = status),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.x3),
+            Text(
+              _error!,
+              style: context.text.bodySmall?.copyWith(
+                color: context.status.error.foreground,
               ),
             ),
+          ],
+          const SizedBox(height: AppSpacing.x5),
+          BlocSelector<ProjectsCubit, ProjectsState, bool>(
+            selector: (state) => state.isMutating,
+            builder: (context, isMutating) => PrimaryButton(
+              label: widget.submitLabel,
+              isLoading: isMutating,
+              onPressed: _submit,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

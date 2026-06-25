@@ -25,13 +25,19 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Lifted above the floating glass nav.
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
-        child: GradientFab(
-          onPressed: () => _createProject(context),
-          tooltip: 'New project',
-        ),
+      // Hidden while the empty state (with its own "Create a project" CTA)
+      // shows; lifted above the floating glass nav otherwise.
+      floatingActionButton: BlocSelector<ProjectsCubit, ProjectsState, bool>(
+        selector: (state) => state.viewStatus == ViewStatus.success,
+        builder: (context, showFab) => showFab
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 76),
+                child: GradientFab(
+                  onPressed: () => _createProject(context),
+                  tooltip: 'New project',
+                ),
+              )
+            : const SizedBox.shrink(),
       ),
       body: SafeArea(
         bottom: false,
