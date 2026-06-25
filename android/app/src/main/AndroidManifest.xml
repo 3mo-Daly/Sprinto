@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for release builds to reach the backend (the debug manifest
+         declares this only for development tooling). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="sprinto"
+        android:label="Sprinto"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
