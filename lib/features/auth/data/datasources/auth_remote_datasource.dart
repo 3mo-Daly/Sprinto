@@ -19,6 +19,9 @@ abstract interface class AuthRemoteDataSource {
   });
 
   Future<UserModel> getCurrentUser();
+
+  /// Invalidates the refresh token server-side. Best-effort at the call site.
+  Future<void> logout(String refreshToken);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -68,6 +71,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _dio.get<Map<String, dynamic>>(ApiEndpoints.me);
       return UserModel.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {
+    try {
+      await _dio.post<void>(
+        ApiEndpoints.logout,
+        data: <String, dynamic>{'refresh_token': refreshToken},
+      );
     } on DioException catch (error) {
       throw mapDioException(error);
     }

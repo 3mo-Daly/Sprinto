@@ -81,11 +81,17 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<Failure, Unit>> logout() async {
-    try {
-      await _local.clearSession();
-      return const Right(unit);
-    } on AppException catch (error) {
-      return Left(error.toFailure());
+    // Best-effort server logout: ask the backend to invalidate the refresh
+    // token, but never let a failure block signing out (it must work offline).
+    final refreshToken = await _local.getRefreshToken();
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      try {
+        await _remote.logout(refreshToken);
+      } on AppException {
+        // Intentionally ignored — local sign-out proceeds regardless.
+      }
     }
+    await _local.clearSession();
+    return const Right(unit);
   }
 }
