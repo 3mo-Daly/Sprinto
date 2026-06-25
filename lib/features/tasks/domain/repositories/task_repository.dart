@@ -16,4 +16,12 @@ abstract interface class TaskRepository {
     required String taskId,
     required TaskStatus status,
   });
+
+  Future<Either<Failure, Task>> editTask({
+    required String taskId,
+    required String title,
+    required TaskPriority priority,
+  });
+
+  Future<Either<Failure, Unit>> deleteTask(String taskId);
 }

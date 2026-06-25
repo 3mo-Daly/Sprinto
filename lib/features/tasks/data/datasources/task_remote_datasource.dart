@@ -18,6 +18,14 @@ abstract interface class TaskRemoteDataSource {
     required String taskId,
     required TaskStatus status,
   });
+
+  Future<TaskModel> editTask({
+    required String taskId,
+    required String title,
+    required TaskPriority priority,
+  });
+
+  Future<void> deleteTask(String taskId);
 }
 
 class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
@@ -70,6 +78,35 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
         data: <String, dynamic>{'status': TaskModel.statusToWire(status)},
       );
       return TaskModel.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  @override
+  Future<TaskModel> editTask({
+    required String taskId,
+    required String title,
+    required TaskPriority priority,
+  }) async {
+    try {
+      final response = await _dio.patch<Map<String, dynamic>>(
+        ApiEndpoints.task(taskId),
+        data: <String, dynamic>{
+          'title': title,
+          'priority': TaskModel.priorityToWire(priority),
+        },
+      );
+      return TaskModel.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  @override
+  Future<void> deleteTask(String taskId) async {
+    try {
+      await _dio.delete<void>(ApiEndpoints.task(taskId));
     } on DioException catch (error) {
       throw mapDioException(error);
     }

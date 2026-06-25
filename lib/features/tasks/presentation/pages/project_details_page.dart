@@ -18,7 +18,8 @@ import 'package:sprinto/features/projects/presentation/widgets/project_form_shee
 import 'package:sprinto/features/projects/presentation/widgets/project_summary.dart';
 import 'package:sprinto/features/tasks/domain/entities/task.dart';
 import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
-import 'package:sprinto/features/tasks/presentation/widgets/add_task_sheet.dart';
+import 'package:sprinto/features/tasks/presentation/widgets/task_form_sheet.dart';
+import 'package:sprinto/features/tasks/presentation/widgets/task_status_sheet.dart';
 import 'package:sprinto/features/tasks/presentation/widgets/task_status_ui.dart';
 import 'package:sprinto/features/tasks/presentation/widgets/task_tile.dart';
 import 'package:sprinto/features/tasks/presentation/widgets/tasks_loading.dart';
@@ -50,9 +51,15 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     if (project == null) return const SizedBox.shrink();
 
     return Scaffold(
-      floatingActionButton: GradientFab(
-        onPressed: () => AddTaskSheet.show(context),
-        tooltip: 'Add task',
+      // Hidden while the empty state (with its own "Add a task" CTA) shows.
+      floatingActionButton: BlocSelector<TasksCubit, TasksState, bool>(
+        selector: (state) => state.viewStatus == ViewStatus.success,
+        builder: (context, showFab) => showFab
+            ? GradientFab(
+                onPressed: () => _addTask(context),
+                tooltip: 'Add task',
+              )
+            : const SizedBox.shrink(),
       ),
       body: SafeArea(
         child: Column(
@@ -126,12 +133,15 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                           'Break this project down into tasks to start '
                           'tracking progress.',
                       actionLabel: 'Add a task',
-                      onAction: () => AddTaskSheet.show(context),
+                      onAction: () => _addTask(context),
                     ),
                     successBuilder: (_) => _TaskList(
                       tasks: _applyFilter(state.tasks),
                       onRefresh: cubit.loadTasks,
                       onToggle: cubit.toggleDone,
+                      onStatusTap: (task) => _changeStatus(context, task),
+                      onEdit: (task) => _editTask(context, task),
+                      onDelete: (task) => _deleteTask(context, task),
                     ),
                   );
                 },
@@ -154,6 +164,56 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     if (_filter == null) return tasks;
     return tasks.where((task) => task.status == _filter).toList();
   }
+
+  // ---- Task actions ----
+
+  void _addTask(BuildContext context) {
+    final cubit = context.read<TasksCubit>();
+    unawaited(
+      TaskFormSheet.show(
+        context,
+        heading: 'Add task',
+        submitLabel: 'Add task',
+        onSubmit: (data) =>
+            cubit.addTask(title: data.title, priority: data.priority),
+      ),
+    );
+  }
+
+  void _editTask(BuildContext context, Task task) {
+    final cubit = context.read<TasksCubit>();
+    unawaited(
+      TaskFormSheet.show(
+        context,
+        heading: 'Edit task',
+        submitLabel: 'Save',
+        initial: task,
+        onSubmit: (data) => cubit.editTask(
+          taskId: task.id,
+          title: data.title,
+          priority: data.priority,
+        ),
+      ),
+    );
+  }
+
+  void _changeStatus(BuildContext context, Task task) {
+    unawaited(TaskStatusSheet.show(context, task));
+  }
+
+  Future<void> _deleteTask(BuildContext context, Task task) async {
+    final cubit = context.read<TasksCubit>();
+    final confirmed = await GlassConfirmDialog.show(
+      context,
+      title: 'Delete task?',
+      message: '“${task.title}” will be permanently deleted.',
+    );
+    if (!confirmed) return;
+    // Optimistic; rollback + snackbar handled by the BlocListener above.
+    unawaited(cubit.deleteTask(task));
+  }
+
+  // ---- Project actions ----
 
   void _editProject(BuildContext context, Project project) {
     final cubit = context.read<ProjectsCubit>();
@@ -200,11 +260,17 @@ class _TaskList extends StatelessWidget {
     required this.tasks,
     required this.onRefresh,
     required this.onToggle,
+    required this.onStatusTap,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final List<Task> tasks;
   final Future<void> Function() onRefresh;
   final void Function(Task) onToggle;
+  final void Function(Task) onStatusTap;
+  final void Function(Task) onEdit;
+  final void Function(Task) onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -234,10 +300,16 @@ class _TaskList extends StatelessWidget {
               ),
               itemCount: tasks.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.x3),
-              itemBuilder: (_, index) => TaskTile(
-                task: tasks[index],
-                onToggle: () => onToggle(tasks[index]),
-              ),
+              itemBuilder: (_, index) {
+                final task = tasks[index];
+                return TaskTile(
+                  task: task,
+                  onToggle: () => onToggle(task),
+                  onStatusTap: () => onStatusTap(task),
+                  onEdit: () => onEdit(task),
+                  onDelete: () => onDelete(task),
+                );
+              },
             ),
     );
   }

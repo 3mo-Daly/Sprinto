@@ -8,13 +8,23 @@ import 'package:sprinto/features/tasks/domain/entities/task.dart';
 import 'package:sprinto/features/tasks/presentation/widgets/task_priority_ui.dart';
 import 'package:sprinto/features/tasks/presentation/widgets/task_status_ui.dart';
 
-/// A task row: a toggle, the title, a subordinate priority marker, and the
-/// status pill.
+/// A task row. Gestures: the checkbox toggles done; the status pill opens the
+/// status picker; tapping the row edits it; long-pressing deletes it.
 class TaskTile extends StatelessWidget {
-  const TaskTile({required this.task, required this.onToggle, super.key});
+  const TaskTile({
+    required this.task,
+    required this.onToggle,
+    required this.onStatusTap,
+    required this.onEdit,
+    required this.onDelete,
+    super.key,
+  });
 
   final Task task;
   final VoidCallback onToggle;
+  final VoidCallback onStatusTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +32,8 @@ class TaskTile extends StatelessWidget {
     final priorityColor = task.priority.color(context.status);
 
     return GlassCard(
+      onTap: onEdit,
+      onLongPress: onDelete,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.x3,
         vertical: AppSpacing.x3,
@@ -65,10 +77,16 @@ class TaskTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.x2),
-          StatusPill(
-            label: task.status.label,
-            swatch: task.status.swatch(context.status),
-            showDot: false,
+          // Tapping the pill opens the status picker (wins the tap over the
+          // row's edit gesture; long-press still falls through to delete).
+          GestureDetector(
+            onTap: onStatusTap,
+            behavior: HitTestBehavior.opaque,
+            child: StatusPill(
+              label: task.status.label,
+              swatch: task.status.swatch(context.status),
+              showDot: false,
+            ),
           ),
         ],
       ),

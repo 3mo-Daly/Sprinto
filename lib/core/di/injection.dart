@@ -31,6 +31,8 @@ import 'package:sprinto/features/tasks/data/datasources/task_remote_datasource.d
 import 'package:sprinto/features/tasks/data/repositories/task_repository_impl.dart';
 import 'package:sprinto/features/tasks/domain/repositories/task_repository.dart';
 import 'package:sprinto/features/tasks/domain/usecases/add_task.dart';
+import 'package:sprinto/features/tasks/domain/usecases/delete_task.dart';
+import 'package:sprinto/features/tasks/domain/usecases/edit_task.dart';
 import 'package:sprinto/features/tasks/domain/usecases/get_tasks_for_project.dart';
 import 'package:sprinto/features/tasks/domain/usecases/update_task_status.dart';
 import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
@@ -110,12 +112,16 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(() => GetTasksForProject(getIt()))
     ..registerLazySingleton(() => AddTask(getIt()))
     ..registerLazySingleton(() => UpdateTaskStatus(getIt()))
+    ..registerLazySingleton(() => EditTask(getIt()))
+    ..registerLazySingleton(() => DeleteTask(getIt()))
     // Route-scoped with the project id passed in at the details route.
     ..registerFactoryParam<TasksCubit, String, void>(
       (projectId, _) => TasksCubit(
         getTasks: getIt(),
         addTask: getIt(),
         updateTaskStatus: getIt(),
+        editTask: getIt(),
+        deleteTask: getIt(),
         projectId: projectId,
       ),
     )

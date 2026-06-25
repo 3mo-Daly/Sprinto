@@ -3,6 +3,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:sprinto/core/widgets/async_state_view.dart';
 import 'package:sprinto/features/tasks/domain/entities/task.dart';
 import 'package:sprinto/features/tasks/domain/usecases/add_task.dart';
+import 'package:sprinto/features/tasks/domain/usecases/delete_task.dart';
+import 'package:sprinto/features/tasks/domain/usecases/edit_task.dart';
 import 'package:sprinto/features/tasks/domain/usecases/get_tasks_for_project.dart';
 import 'package:sprinto/features/tasks/domain/usecases/update_task_status.dart';
 
@@ -16,15 +18,21 @@ class TasksCubit extends Cubit<TasksState> {
     required GetTasksForProject getTasks,
     required AddTask addTask,
     required UpdateTaskStatus updateTaskStatus,
+    required EditTask editTask,
+    required DeleteTask deleteTask,
     required this.projectId,
   }) : _getTasks = getTasks,
        _addTask = addTask,
        _updateTaskStatus = updateTaskStatus,
+       _editTask = editTask,
+       _deleteTask = deleteTask,
        super(const TasksState());
 
   final GetTasksForProject _getTasks;
   final AddTask _addTask;
   final UpdateTaskStatus _updateTaskStatus;
+  final EditTask _editTask;
+  final DeleteTask _deleteTask;
   final String projectId;
 
   Future<void> loadTasks() async {
@@ -49,25 +57,27 @@ class TasksCubit extends Cubit<TasksState> {
     );
   }
 
-  /// Optimistically toggles a task between done and pending.
-  ///
-  /// The list flips immediately; on failure it rolls back to the previous list
-  /// and sets [TasksState.transientError] (a one-shot snackbar field, distinct
-  /// from the persistent [TasksState.errorMessage] so a stale error can't
-  /// re-toast on a later rebuild).
-  Future<void> toggleDone(Task task) async {
+  /// The checkbox quick-toggle: done ⇄ pending.
+  Future<void> toggleDone(Task task) =>
+      updateStatus(task, task.isDone ? TaskStatus.pending : TaskStatus.done);
+
+  /// Optimistically sets a task's status (used by both the checkbox and the
+  /// status picker). On failure it rolls back to the previous list and sets
+  /// [TasksState.transientError] — the one-shot snackbar field, kept distinct
+  /// from the persistent [TasksState.errorMessage].
+  Future<void> updateStatus(Task task, TaskStatus status) async {
+    if (task.status == status) return;
     final previous = state.tasks;
-    final target = task.isDone ? TaskStatus.pending : TaskStatus.done;
 
     emit(
       state.copyWith(
-        tasks: _replace(task.id, task.copyWith(status: target)),
+        tasks: _replace(task.id, task.copyWith(status: status)),
         transientError: null,
       ),
     );
 
     final result = await _updateTaskStatus(
-      UpdateTaskStatusParams(taskId: task.id, status: target),
+      UpdateTaskStatusParams(taskId: task.id, status: status),
     );
     if (isClosed) return;
 
@@ -75,8 +85,29 @@ class TasksCubit extends Cubit<TasksState> {
       (failure) => emit(
         state.copyWith(tasks: previous, transientError: failure.message),
       ),
-      // Reconcile with the server's copy of the task.
       (updated) => emit(state.copyWith(tasks: _replace(updated.id, updated))),
+    );
+  }
+
+  /// Optimistically removes a task; rolls back and sets `transientError` on
+  /// failure.
+  Future<void> deleteTask(Task task) async {
+    final previous = state.tasks;
+    emit(
+      state.copyWith(
+        tasks: state.tasks.where((t) => t.id != task.id).toList(),
+        transientError: null,
+      ),
+    );
+
+    final result = await _deleteTask(task.id);
+    if (isClosed) return;
+
+    result.match(
+      (failure) => emit(
+        state.copyWith(tasks: previous, transientError: failure.message),
+      ),
+      (_) {},
     );
   }
 
@@ -102,6 +133,36 @@ class TasksCubit extends Cubit<TasksState> {
           state.copyWith(
             isMutating: false,
             tasks: <Task>[...state.tasks, task],
+          ),
+        );
+        return null;
+      },
+    );
+  }
+
+  /// Non-optimistic edit of a task's title/priority. Returns `null` on success
+  /// (replaced in place) or the error message on failure.
+  Future<String?> editTask({
+    required String taskId,
+    required String title,
+    required TaskPriority priority,
+  }) async {
+    emit(state.copyWith(isMutating: true));
+    final result = await _editTask(
+      EditTaskParams(taskId: taskId, title: title, priority: priority),
+    );
+    if (isClosed) return null;
+
+    return result.match(
+      (failure) {
+        emit(state.copyWith(isMutating: false));
+        return failure.message;
+      },
+      (updated) {
+        emit(
+          state.copyWith(
+            isMutating: false,
+            tasks: _replace(updated.id, updated),
           ),
         );
         return null;

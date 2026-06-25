@@ -58,4 +58,32 @@ class TaskRepositoryImpl implements TaskRepository {
       return Left(error.toFailure());
     }
   }
+
+  @override
+  Future<Either<Failure, Task>> editTask({
+    required String taskId,
+    required String title,
+    required TaskPriority priority,
+  }) async {
+    try {
+      final task = await _remote.editTask(
+        taskId: taskId,
+        title: title,
+        priority: priority,
+      );
+      return Right(task);
+    } on AppException catch (error) {
+      return Left(error.toFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteTask(String taskId) async {
+    try {
+      await _remote.deleteTask(taskId);
+      return const Right(unit);
+    } on AppException catch (error) {
+      return Left(error.toFailure());
+    }
+  }
 }
