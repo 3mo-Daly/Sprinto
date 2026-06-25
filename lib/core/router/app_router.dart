@@ -11,9 +11,9 @@ import 'package:sprinto/features/auth/presentation/pages/login_page.dart';
 import 'package:sprinto/features/auth/presentation/pages/register_page.dart';
 import 'package:sprinto/features/auth/presentation/pages/splash_page.dart';
 import 'package:sprinto/features/profile/presentation/pages/profile_page.dart';
-import 'package:sprinto/features/projects/domain/entities/project.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 import 'package:sprinto/features/projects/presentation/pages/home_page.dart';
+import 'package:sprinto/features/projects/presentation/project_details_args.dart';
 import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
 import 'package:sprinto/features/tasks/presentation/pages/project_details_page.dart';
 
@@ -75,18 +75,22 @@ class AppRouter {
       GoRoute(
         path: RouteNames.projectDetails,
         redirect: (context, state) =>
-            state.extra is Project ? null : RouteNames.home,
+            state.extra is ProjectDetailsArgs ? null : RouteNames.home,
         pageBuilder: (context, state) {
-          final project = state.extra! as Project;
+          final args = state.extra! as ProjectDetailsArgs;
           return _fadePage(
-            // TasksCubit is scoped to this route with the project id injected.
-            BlocProvider<TasksCubit>(
-              create: (_) {
-                final cubit = getIt<TasksCubit>(param1: project.id);
-                unawaited(cubit.loadTasks());
-                return cubit;
-              },
-              child: ProjectDetailsPage(project: project),
+            // Share the Home-scoped ProjectsCubit (so edits/deletes reflect
+            // there) and scope a TasksCubit to this route with the project id.
+            BlocProvider<ProjectsCubit>.value(
+              value: args.projectsCubit,
+              child: BlocProvider<TasksCubit>(
+                create: (_) {
+                  final cubit = getIt<TasksCubit>(param1: args.project.id);
+                  unawaited(cubit.loadTasks());
+                  return cubit;
+                },
+                child: ProjectDetailsPage(projectId: args.project.id),
+              ),
             ),
             state,
           );

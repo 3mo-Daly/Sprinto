@@ -22,6 +22,7 @@ class GlassTextField extends StatefulWidget {
     this.onSubmitted,
     this.enabled = true,
     this.autofillHints,
+    this.maxLines = 1,
     super.key,
   });
 
@@ -37,6 +38,7 @@ class GlassTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
   final Iterable<String>? autofillHints;
+  final int maxLines;
 
   @override
   State<GlassTextField> createState() => _GlassTextFieldState();
@@ -102,6 +104,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
             controller: widget.controller,
             focusNode: _focusNode,
             obscureText: widget.obscureText,
+            maxLines: widget.obscureText ? 1 : widget.maxLines,
             keyboardType: widget.keyboardType,
             textInputAction: widget.textInputAction,
             validator: widget.validator,

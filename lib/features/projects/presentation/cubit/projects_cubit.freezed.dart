@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ProjectsState {
 
- ProjectsStatus get status; List<Project> get projects; String? get errorMessage;
+ ProjectsStatus get status; List<Project> get projects; bool get isMutating;// create/edit in flight
+ String? get errorMessage;
 /// Create a copy of ProjectsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +26,16 @@ $ProjectsStateCopyWith<ProjectsState> get copyWith => _$ProjectsStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProjectsState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.projects, projects)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProjectsState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.projects, projects)&&(identical(other.isMutating, isMutating) || other.isMutating == isMutating)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(projects),errorMessage);
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(projects),isMutating,errorMessage);
 
 @override
 String toString() {
-  return 'ProjectsState(status: $status, projects: $projects, errorMessage: $errorMessage)';
+  return 'ProjectsState(status: $status, projects: $projects, isMutating: $isMutating, errorMessage: $errorMessage)';
 }
 
 
@@ -45,7 +46,7 @@ abstract mixin class $ProjectsStateCopyWith<$Res>  {
   factory $ProjectsStateCopyWith(ProjectsState value, $Res Function(ProjectsState) _then) = _$ProjectsStateCopyWithImpl;
 @useResult
 $Res call({
- ProjectsStatus status, List<Project> projects, String? errorMessage
+ ProjectsStatus status, List<Project> projects, bool isMutating, String? errorMessage
 });
 
 
@@ -62,11 +63,12 @@ class _$ProjectsStateCopyWithImpl<$Res>
 
 /// Create a copy of ProjectsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? projects = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? projects = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as ProjectsStatus,projects: null == projects ? _self.projects : projects // ignore: cast_nullable_to_non_nullable
-as List<Project>,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as List<Project>,isMutating: null == isMutating ? _self.isMutating : isMutating // ignore: cast_nullable_to_non_nullable
+as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -152,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProjectsStatus status,  List<Project> projects,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProjectsStatus status,  List<Project> projects,  bool isMutating,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProjectsState() when $default != null:
-return $default(_that.status,_that.projects,_that.errorMessage);case _:
+return $default(_that.status,_that.projects,_that.isMutating,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -173,10 +175,10 @@ return $default(_that.status,_that.projects,_that.errorMessage);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProjectsStatus status,  List<Project> projects,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProjectsStatus status,  List<Project> projects,  bool isMutating,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _ProjectsState():
-return $default(_that.status,_that.projects,_that.errorMessage);case _:
+return $default(_that.status,_that.projects,_that.isMutating,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -193,10 +195,10 @@ return $default(_that.status,_that.projects,_that.errorMessage);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProjectsStatus status,  List<Project> projects,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProjectsStatus status,  List<Project> projects,  bool isMutating,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _ProjectsState() when $default != null:
-return $default(_that.status,_that.projects,_that.errorMessage);case _:
+return $default(_that.status,_that.projects,_that.isMutating,_that.errorMessage);case _:
   return null;
 
 }
@@ -208,7 +210,7 @@ return $default(_that.status,_that.projects,_that.errorMessage);case _:
 
 
 class _ProjectsState extends ProjectsState {
-  const _ProjectsState({this.status = ProjectsStatus.initial, final  List<Project> projects = const <Project>[], this.errorMessage}): _projects = projects,super._();
+  const _ProjectsState({this.status = ProjectsStatus.initial, final  List<Project> projects = const <Project>[], this.isMutating = false, this.errorMessage}): _projects = projects,super._();
   
 
 @override@JsonKey() final  ProjectsStatus status;
@@ -219,6 +221,8 @@ class _ProjectsState extends ProjectsState {
   return EqualUnmodifiableListView(_projects);
 }
 
+@override@JsonKey() final  bool isMutating;
+// create/edit in flight
 @override final  String? errorMessage;
 
 /// Create a copy of ProjectsState
@@ -231,16 +235,16 @@ _$ProjectsStateCopyWith<_ProjectsState> get copyWith => __$ProjectsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProjectsState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._projects, _projects)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProjectsState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._projects, _projects)&&(identical(other.isMutating, isMutating) || other.isMutating == isMutating)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_projects),errorMessage);
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_projects),isMutating,errorMessage);
 
 @override
 String toString() {
-  return 'ProjectsState(status: $status, projects: $projects, errorMessage: $errorMessage)';
+  return 'ProjectsState(status: $status, projects: $projects, isMutating: $isMutating, errorMessage: $errorMessage)';
 }
 
 
@@ -251,7 +255,7 @@ abstract mixin class _$ProjectsStateCopyWith<$Res> implements $ProjectsStateCopy
   factory _$ProjectsStateCopyWith(_ProjectsState value, $Res Function(_ProjectsState) _then) = __$ProjectsStateCopyWithImpl;
 @override @useResult
 $Res call({
- ProjectsStatus status, List<Project> projects, String? errorMessage
+ ProjectsStatus status, List<Project> projects, bool isMutating, String? errorMessage
 });
 
 
@@ -268,11 +272,12 @@ class __$ProjectsStateCopyWithImpl<$Res>
 
 /// Create a copy of ProjectsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? projects = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? projects = null,Object? isMutating = null,Object? errorMessage = freezed,}) {
   return _then(_ProjectsState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as ProjectsStatus,projects: null == projects ? _self._projects : projects // ignore: cast_nullable_to_non_nullable
-as List<Project>,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as List<Project>,isMutating: null == isMutating ? _self.isMutating : isMutating // ignore: cast_nullable_to_non_nullable
+as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

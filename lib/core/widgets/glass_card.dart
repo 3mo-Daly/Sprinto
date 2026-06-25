@@ -20,6 +20,7 @@ class GlassCard extends StatelessWidget {
     this.elevated = false,
     this.borderRadius,
     this.onTap,
+    this.onLongPress,
     super.key,
   });
 
@@ -37,6 +38,7 @@ class GlassCard extends StatelessWidget {
 
   final BorderRadius? borderRadius;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +55,12 @@ class GlassCard extends StatelessWidget {
       child: Padding(padding: padding, child: child),
     );
 
-    if (onTap != null) {
+    if (onTap != null || onLongPress != null) {
       surface = Material(
         type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: radius,
           child: surface,
         ),

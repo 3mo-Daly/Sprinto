@@ -22,7 +22,10 @@ import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:sprinto/features/projects/data/datasources/project_remote_datasource.dart';
 import 'package:sprinto/features/projects/data/repositories/project_repository_impl.dart';
 import 'package:sprinto/features/projects/domain/repositories/project_repository.dart';
+import 'package:sprinto/features/projects/domain/usecases/create_project.dart';
+import 'package:sprinto/features/projects/domain/usecases/delete_project.dart';
 import 'package:sprinto/features/projects/domain/usecases/get_projects.dart';
+import 'package:sprinto/features/projects/domain/usecases/update_project.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 import 'package:sprinto/features/tasks/data/datasources/task_remote_datasource.dart';
 import 'package:sprinto/features/tasks/data/repositories/task_repository_impl.dart';
@@ -85,8 +88,18 @@ Future<void> configureDependencies() async {
       () => ProjectRepositoryImpl(remote: getIt()),
     )
     ..registerLazySingleton(() => GetProjects(getIt()))
+    ..registerLazySingleton(() => CreateProject(getIt()))
+    ..registerLazySingleton(() => UpdateProject(getIt()))
+    ..registerLazySingleton(() => DeleteProject(getIt()))
     // Route-scoped, so a factory: a fresh cubit per Home route visit.
-    ..registerFactory(() => ProjectsCubit(getIt()))
+    ..registerFactory(
+      () => ProjectsCubit(
+        getProjects: getIt(),
+        createProject: getIt(),
+        updateProject: getIt(),
+        deleteProject: getIt(),
+      ),
+    )
     // ---- Tasks feature ----
     ..registerLazySingleton<TaskRemoteDataSource>(
       () => TaskRemoteDataSourceImpl(getIt()),

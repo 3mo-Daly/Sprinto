@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprinto/core/theme/app_colors.dart';
@@ -6,20 +8,31 @@ import 'package:sprinto/core/theme/glass.dart';
 import 'package:sprinto/core/widgets/app_snackbar.dart';
 import 'package:sprinto/core/widgets/async_state_view.dart';
 import 'package:sprinto/core/widgets/empty_state.dart';
+import 'package:sprinto/core/widgets/gradient_fab.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
 import 'package:sprinto/features/projects/presentation/widgets/project_card.dart';
+import 'package:sprinto/features/projects/presentation/widgets/project_form_sheet.dart';
 import 'package:sprinto/features/projects/presentation/widgets/projects_loading.dart';
 
-/// The Home tab: the user's project list with pull-to-refresh.
+/// The Home tab: the user's project list, with create (FAB) and pull-to-refresh.
 ///
-/// The [ProjectsCubit] is provided by the route, so it is scoped to this screen.
+/// The [ProjectsCubit] is provided by the route, so it is scoped to this screen
+/// (and shared with the pushed details route).
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Lifted above the floating glass nav.
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: GradientFab(
+          onPressed: () => _createProject(context),
+          tooltip: 'New project',
+        ),
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -27,8 +40,7 @@ class HomePage extends StatelessWidget {
             const _HomeHeader(),
             Expanded(
               child: BlocConsumer<ProjectsCubit, ProjectsState>(
-                // When a refresh fails but we still have data on screen, surface
-                // it as a transient snackbar rather than the whole-screen frame.
+                // Refresh-with-data failure → one-shot snackbar (not the frame).
                 listenWhen: (previous, current) =>
                     current.errorMessage != null &&
                     current.projects.isNotEmpty &&
@@ -44,10 +56,14 @@ class HomePage extends StatelessWidget {
                     loadingBuilder: (_) => const ProjectsLoading(),
                     emptyBuilder: (_) => _Refreshable(
                       onRefresh: cubit.loadProjects,
-                      child: const EmptyState(
+                      child: EmptyState(
                         icon: Icons.folder_open_rounded,
                         title: 'No projects yet',
-                        message: "Projects you're part of will show up here.",
+                        message:
+                            'Create a project to start tracking its '
+                            'tasks in one calm place.',
+                        actionLabel: 'Create a project',
+                        onAction: () => _createProject(context),
                       ),
                     ),
                     successBuilder: (_) => RefreshIndicator(
@@ -72,6 +88,22 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _createProject(BuildContext context) {
+    final cubit = context.read<ProjectsCubit>();
+    unawaited(
+      ProjectFormSheet.show(
+        context,
+        heading: 'New project',
+        submitLabel: 'Create',
+        onSubmit: (data) => cubit.createProject(
+          title: data.title,
+          description: data.description,
+          status: data.status,
         ),
       ),
     );

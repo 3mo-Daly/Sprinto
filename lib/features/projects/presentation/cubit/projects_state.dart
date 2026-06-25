@@ -7,7 +7,8 @@ abstract class ProjectsState with _$ProjectsState {
   const factory ProjectsState({
     @Default(ProjectsStatus.initial) ProjectsStatus status,
     @Default(<Project>[]) List<Project> projects,
-    String? errorMessage,
+    @Default(false) bool isMutating, // create/edit in flight
+    String? errorMessage, // persistent — drives the whole-screen error frame
   }) = _ProjectsState;
 
   const ProjectsState._();

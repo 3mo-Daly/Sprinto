@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sprinto/core/theme/app_colors.dart';
 import 'package:sprinto/core/theme/app_spacing.dart';
 import 'package:sprinto/core/theme/glass.dart';
 import 'package:sprinto/core/widgets/app_snackbar.dart';
 import 'package:sprinto/core/widgets/async_state_view.dart';
 import 'package:sprinto/core/widgets/empty_state.dart';
 import 'package:sprinto/core/widgets/glass_card.dart';
+import 'package:sprinto/core/widgets/glass_confirm_dialog.dart';
 import 'package:sprinto/core/widgets/gradient_fab.dart';
 import 'package:sprinto/features/projects/domain/entities/project.dart';
+import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
+import 'package:sprinto/features/projects/presentation/widgets/project_form_sheet.dart';
 import 'package:sprinto/features/projects/presentation/widgets/project_summary.dart';
 import 'package:sprinto/features/tasks/domain/entities/task.dart';
 import 'package:sprinto/features/tasks/presentation/cubit/tasks_cubit.dart';
@@ -19,12 +25,12 @@ import 'package:sprinto/features/tasks/presentation/widgets/tasks_loading.dart';
 
 /// Full-screen project details: the hero header plus the project's task list.
 ///
-/// Pushed above the shell so the bottom nav hides and the project card can fly
-/// into the header. The route provides a [TasksCubit] scoped to this project.
+/// Reads the project live from the shared [ProjectsCubit] (by id) so edits made
+/// here are reflected immediately, and scopes a [TasksCubit] for the task list.
 class ProjectDetailsPage extends StatefulWidget {
-  const ProjectDetailsPage({required this.project, super.key});
+  const ProjectDetailsPage({required this.projectId, super.key});
 
-  final Project project;
+  final String projectId;
 
   @override
   State<ProjectDetailsPage> createState() => _ProjectDetailsPageState();
@@ -36,6 +42,13 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final project = context.select<ProjectsCubit, Project?>(
+      (cubit) => _findProject(cubit.state.projects),
+    );
+
+    // The project was just deleted from under us; the route is popping.
+    if (project == null) return const SizedBox.shrink();
+
     return Scaffold(
       floatingActionButton: GradientFab(
         onPressed: () => AddTaskSheet.show(context),
@@ -52,9 +65,24 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                 AppSpacing.x4,
                 AppSpacing.x3,
               ),
-              child: _GlassIconButton(
-                icon: Icons.arrow_back_rounded,
-                onTap: () => context.pop(),
+              child: Row(
+                children: <Widget>[
+                  _GlassIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => context.pop(),
+                  ),
+                  const Spacer(),
+                  _GlassIconButton(
+                    icon: Icons.edit_outlined,
+                    onTap: () => _editProject(context, project),
+                  ),
+                  const SizedBox(width: AppSpacing.x2),
+                  _GlassIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: AppColors.statusError,
+                    onTap: () => _deleteProject(context, project),
+                  ),
+                ],
               ),
             ),
             Padding(
@@ -62,11 +90,11 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
                 horizontal: AppSpacing.screenPad,
               ),
               child: Hero(
-                tag: 'project-${widget.project.id}',
+                tag: 'project-${project.id}',
                 child: GlassCard(
                   strong: true,
                   padding: const EdgeInsets.all(AppSpacing.x5),
-                  child: ProjectSummary(project: widget.project, ringSize: 64),
+                  child: ProjectSummary(project: project, ringSize: 64),
                 ),
               ),
             ),
@@ -115,9 +143,55 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
     );
   }
 
+  Project? _findProject(List<Project> projects) {
+    for (final project in projects) {
+      if (project.id == widget.projectId) return project;
+    }
+    return null;
+  }
+
   List<Task> _applyFilter(List<Task> tasks) {
     if (_filter == null) return tasks;
     return tasks.where((task) => task.status == _filter).toList();
+  }
+
+  void _editProject(BuildContext context, Project project) {
+    final cubit = context.read<ProjectsCubit>();
+    unawaited(
+      ProjectFormSheet.show(
+        context,
+        heading: 'Edit project',
+        submitLabel: 'Save',
+        initial: project,
+        onSubmit: (data) => cubit.updateProject(
+          id: project.id,
+          title: data.title,
+          description: data.description,
+          status: data.status,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteProject(BuildContext context, Project project) async {
+    final cubit = context.read<ProjectsCubit>();
+    final confirmed = await GlassConfirmDialog.show(
+      context,
+      title: 'Delete project?',
+      message:
+          '“${project.title}” and all its tasks will be permanently '
+          'deleted.',
+    );
+    if (!confirmed || !context.mounted) return;
+    // Awaited (non-optimistic) so the server has processed the delete before
+    // Home refetches on return — the project can't reappear.
+    final error = await cubit.deleteProject(project.id);
+    if (!context.mounted) return;
+    if (error == null) {
+      context.pop();
+    } else {
+      AppSnackbar.showError(context, error);
+    }
   }
 }
 
@@ -252,10 +326,15 @@ class _Chip extends StatelessWidget {
 }
 
 class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({required this.icon, required this.onTap});
+  const _GlassIconButton({
+    required this.icon,
+    required this.onTap,
+    this.iconColor,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +353,11 @@ class _GlassIconButton extends StatelessWidget {
             color: glass.surfaceStrong,
             border: Border.all(color: glass.border),
           ),
-          child: Icon(icon, size: 20, color: context.colors.onSurface),
+          child: Icon(
+            icon,
+            size: 20,
+            color: iconColor ?? context.colors.onSurface,
+          ),
         ),
       ),
     );
