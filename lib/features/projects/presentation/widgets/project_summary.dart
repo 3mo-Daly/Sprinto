@@ -6,6 +6,32 @@ import 'package:sprinto/core/widgets/status_pill.dart';
 import 'package:sprinto/features/projects/domain/entities/project.dart';
 import 'package:sprinto/features/projects/presentation/widgets/project_status_ui.dart';
 
+/// Flight shuttle for the project card→details [Hero].
+///
+/// During the flight the hero box tweens from the (smaller) card to the (larger)
+/// details header. The destination content is taller than the intermediate
+/// boxes, so without this it would overflow the column for a frame or two. We
+/// lay the destination content out at its natural height (via an [OverflowBox])
+/// and clip it to the tweening box, so it reveals cleanly instead of
+/// overflowing. Always uses the destination ([toHeroContext]) child so the final
+/// frame matches the target on both push and pop.
+Widget projectHeroFlightShuttle(
+  BuildContext flightContext,
+  Animation<double> animation,
+  HeroFlightDirection direction,
+  BuildContext fromHeroContext,
+  BuildContext toHeroContext,
+) {
+  final hero = toHeroContext.widget as Hero;
+  return ClipRect(
+    child: OverflowBox(
+      alignment: Alignment.topCenter,
+      maxHeight: double.infinity,
+      child: hero.child,
+    ),
+  );
+}
+
 /// The project info block shared by the home card and the details header.
 ///
 /// Sharing one widget makes the card→details Hero a clean grow rather than a

@@ -22,6 +22,7 @@ class ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Hero(
       tag: 'project-${project.id}',
+      flightShuttleBuilder: projectHeroFlightShuttle,
       child: GlassCard(
         onTap: () => _openDetails(context),
         onLongPress: () => _confirmDelete(context),

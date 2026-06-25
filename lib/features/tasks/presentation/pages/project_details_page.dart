@@ -100,6 +100,7 @@ class _ProjectDetailsPageState extends State<ProjectDetailsPage> {
               ),
               child: Hero(
                 tag: 'project-${project.id}',
+                flightShuttleBuilder: projectHeroFlightShuttle,
                 child: GlassCard(
                   strong: true,
                   padding: const EdgeInsets.all(AppSpacing.x5),
