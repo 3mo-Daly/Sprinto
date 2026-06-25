@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sprinto/core/network/auth_event_bus.dart';
 import 'package:sprinto/core/network/dio_client.dart';
+import 'package:sprinto/core/network/network_status.dart';
 import 'package:sprinto/core/network/token_provider.dart';
 import 'package:sprinto/core/router/app_router.dart';
 import 'package:sprinto/core/storage/secure_storage_service.dart';
@@ -19,6 +21,7 @@ import 'package:sprinto/features/auth/domain/usecases/login.dart';
 import 'package:sprinto/features/auth/domain/usecases/logout.dart';
 import 'package:sprinto/features/auth/domain/usecases/register.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:sprinto/features/projects/data/datasources/project_local_datasource.dart';
 import 'package:sprinto/features/projects/data/datasources/project_remote_datasource.dart';
 import 'package:sprinto/features/projects/data/repositories/project_repository_impl.dart';
 import 'package:sprinto/features/projects/domain/repositories/project_repository.dart';
@@ -27,6 +30,7 @@ import 'package:sprinto/features/projects/domain/usecases/delete_project.dart';
 import 'package:sprinto/features/projects/domain/usecases/get_projects.dart';
 import 'package:sprinto/features/projects/domain/usecases/update_project.dart';
 import 'package:sprinto/features/projects/presentation/cubit/projects_cubit.dart';
+import 'package:sprinto/features/tasks/data/datasources/task_local_datasource.dart';
 import 'package:sprinto/features/tasks/data/datasources/task_remote_datasource.dart';
 import 'package:sprinto/features/tasks/data/repositories/task_repository_impl.dart';
 import 'package:sprinto/features/tasks/domain/repositories/task_repository.dart';
@@ -50,6 +54,11 @@ final GetIt getIt = GetIt.instance;
 Future<void> configureDependencies() async {
   final prefs = await SharedPreferences.getInstance();
 
+  // Hive read-through cache: one box per cached resource, raw-JSON values.
+  await Hive.initFlutter();
+  final projectsBox = await Hive.openBox<String>('projects_cache');
+  final tasksBox = await Hive.openBox<String>('tasks_cache');
+
   getIt
     // ---- External singletons ----
     ..registerSingleton<SharedPreferences>(prefs)
@@ -59,6 +68,7 @@ Future<void> configureDependencies() async {
       () => SecureStorageService(getIt()),
     )
     ..registerLazySingleton<AuthEventBus>(AuthEventBus.new)
+    ..registerLazySingleton<NetworkStatus>(NetworkStatus.new)
     // ---- Auth data layer ----
     ..registerLazySingleton<AuthLocalDataSource>(
       () => AuthLocalDataSourceImpl(getIt()),
@@ -86,8 +96,15 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<ProjectRemoteDataSource>(
       () => ProjectRemoteDataSourceImpl(getIt()),
     )
+    ..registerLazySingleton<ProjectLocalDataSource>(
+      () => ProjectLocalDataSourceImpl(projectsBox),
+    )
     ..registerLazySingleton<ProjectRepository>(
-      () => ProjectRepositoryImpl(remote: getIt()),
+      () => ProjectRepositoryImpl(
+        remote: getIt(),
+        local: getIt(),
+        networkStatus: getIt(),
+      ),
     )
     ..registerLazySingleton(() => GetProjects(getIt()))
     ..registerLazySingleton(() => CreateProject(getIt()))
@@ -106,8 +123,15 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<TaskRemoteDataSource>(
       () => TaskRemoteDataSourceImpl(getIt()),
     )
+    ..registerLazySingleton<TaskLocalDataSource>(
+      () => TaskLocalDataSourceImpl(tasksBox),
+    )
     ..registerLazySingleton<TaskRepository>(
-      () => TaskRepositoryImpl(remote: getIt()),
+      () => TaskRepositoryImpl(
+        remote: getIt(),
+        local: getIt(),
+        networkStatus: getIt(),
+      ),
     )
     ..registerLazySingleton(() => GetTasksForProject(getIt()))
     ..registerLazySingleton(() => AddTask(getIt()))

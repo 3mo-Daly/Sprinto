@@ -1,16 +1,31 @@
-# sprinto
+# Sprinto
 
-Sprinto — a glassmorphic Flutter task manager.
+A glassmorphic Flutter task manager — feature-first Clean Architecture, Cubit
+state management, and a bespoke glass design system.
 
-## Getting Started
+> The full README (architecture overview, screenshots, run/setup instructions,
+> dependency rationale, API/JWT notes) is written in the documentation phase.
+> This file currently captures the caching behavior and known limitations.
 
-This project is a starting point for a Flutter application.
+## Caching
 
-A few resources to get you started if this is your first Flutter project:
+Reads use a **read-through Hive cache** layered behind the repositories
+(`projects` and a project's `tasks`). On a read the repository fetches remote,
+updates the cache, and returns; if the request fails with a connectivity error
+it falls back to the last-known cached data (when present), otherwise it surfaces
+the normal failure. The Cubits, domain, and UI are unaware of where the data
+came from — they only ever see entities.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+As a result, a cold **offline launch still shows your last-seen projects and
+their tasks** instead of an error screen, with a subtle "Offline — showing saved
+data" banner. Cached values are stored as raw JSON keyed by id (no Hive codegen).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Future work
+
+- **Offline writes.** This is deliberately *read* caching, **not full
+  offline-first**: create/edit/delete and status changes still require
+  connectivity (a rose snackbar is shown when attempted offline). A full
+  implementation would add a write queue, optimistic local persistence, and
+  background sync with conflict resolution.
+- **Refresh-token hardening** (e.g. rotation reuse detection, secure-enclave
+  storage).

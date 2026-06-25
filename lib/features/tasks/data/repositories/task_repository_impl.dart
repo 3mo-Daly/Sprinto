@@ -2,16 +2,27 @@ import 'package:fpdart/fpdart.dart' hide Task;
 import 'package:sprinto/core/error/exceptions.dart';
 import 'package:sprinto/core/error/failure_mapper.dart';
 import 'package:sprinto/core/error/failures.dart';
+import 'package:sprinto/core/network/network_status.dart';
+import 'package:sprinto/features/tasks/data/datasources/task_local_datasource.dart';
 import 'package:sprinto/features/tasks/data/datasources/task_remote_datasource.dart';
 import 'package:sprinto/features/tasks/domain/entities/task.dart';
 import 'package:sprinto/features/tasks/domain/repositories/task_repository.dart';
 
-/// Maps task datasource calls to the domain, translating exceptions to failures.
+/// Read-through over the remote datasource and the Hive cache (same pattern as
+/// the project repository). Reads fall back to a project's cached tasks on a
+/// [NetworkException]; writes are online-only.
 class TaskRepositoryImpl implements TaskRepository {
-  const TaskRepositoryImpl({required TaskRemoteDataSource remote})
-    : _remote = remote;
+  const TaskRepositoryImpl({
+    required TaskRemoteDataSource remote,
+    required TaskLocalDataSource local,
+    required NetworkStatus networkStatus,
+  }) : _remote = remote,
+       _local = local,
+       _networkStatus = networkStatus;
 
   final TaskRemoteDataSource _remote;
+  final TaskLocalDataSource _local;
+  final NetworkStatus _networkStatus;
 
   @override
   Future<Either<Failure, List<Task>>> getTasksForProject(
@@ -19,7 +30,16 @@ class TaskRepositoryImpl implements TaskRepository {
   ) async {
     try {
       final tasks = await _remote.getTasksForProject(projectId);
+      await _local.cacheTasks(projectId, tasks);
+      _networkStatus.markOnline();
       return Right(tasks);
+    } on NetworkException {
+      final cached = await _local.getCachedTasks(projectId);
+      if (cached.isNotEmpty) {
+        _networkStatus.markOffline();
+        return Right(cached);
+      }
+      return const Left(NetworkFailure());
     } on AppException catch (error) {
       return Left(error.toFailure());
     }
