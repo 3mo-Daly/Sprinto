@@ -7,8 +7,9 @@ import 'package:sprinto/core/theme/glass.dart';
 ///
 /// When [isLoading] is true the label is swapped for an inline spinner and taps
 /// are ignored — this is the in-flight affordance for the auth submit and the
-/// add-task button, which keep the surrounding UI interactive.
-class PrimaryButton extends StatelessWidget {
+/// add-task button, which keep the surrounding UI interactive. Pressing scales
+/// the button down slightly and lifts the glow for tactile feedback.
+class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     required this.label,
     required this.onPressed,
@@ -24,38 +25,52 @@ class PrimaryButton extends StatelessWidget {
   final bool isLoading;
   final bool fullWidth;
 
+  @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
   static const double _height = 52;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !isLoading;
+    final enabled = widget.onPressed != null && !widget.isLoading;
 
-    return Opacity(
-      opacity: enabled ? 1 : 0.6,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: Glass.accentGradient,
-          borderRadius: AppRadius.buttonRadius,
-          boxShadow: enabled
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: context.glass.glow,
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : null,
-        ),
-        child: ClipRRect(
-          borderRadius: AppRadius.buttonRadius,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: enabled ? onPressed : null,
-              child: SizedBox(
-                height: _height,
-                width: fullWidth ? double.infinity : null,
-                child: Center(child: _content(context)),
+    return AnimatedScale(
+      scale: _pressed ? 0.97 : 1,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.6,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: Glass.accentGradient,
+            borderRadius: AppRadius.buttonRadius,
+            boxShadow: enabled
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: context.glass.glow,
+                      blurRadius: _pressed ? 28 : 20,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+          child: ClipRRect(
+            borderRadius: AppRadius.buttonRadius,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: enabled ? widget.onPressed : null,
+                onHighlightChanged: enabled
+                    ? (value) => setState(() => _pressed = value)
+                    : null,
+                child: SizedBox(
+                  height: _height,
+                  width: widget.fullWidth ? double.infinity : null,
+                  child: Center(child: _content(context)),
+                ),
               ),
             ),
           ),
@@ -65,7 +80,7 @@ class PrimaryButton extends StatelessWidget {
   }
 
   Widget _content(BuildContext context) {
-    if (isLoading) {
+    if (widget.isLoading) {
       return const SizedBox(
         height: 20,
         width: 20,
@@ -77,19 +92,19 @@ class PrimaryButton extends StatelessWidget {
     }
 
     final labelText = Text(
-      label,
+      widget.label,
       style: context.text.labelLarge?.copyWith(
         color: AppColors.white,
         fontSize: 15,
       ),
     );
 
-    if (icon == null) return labelText;
+    if (widget.icon == null) return labelText;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 18, color: AppColors.white),
+        Icon(widget.icon, size: 18, color: AppColors.white),
         const SizedBox(width: AppSpacing.x2),
         labelText,
       ],

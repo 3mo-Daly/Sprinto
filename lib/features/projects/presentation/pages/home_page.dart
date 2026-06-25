@@ -8,6 +8,7 @@ import 'package:sprinto/core/theme/glass.dart';
 import 'package:sprinto/core/widgets/app_snackbar.dart';
 import 'package:sprinto/core/widgets/async_state_view.dart';
 import 'package:sprinto/core/widgets/empty_state.dart';
+import 'package:sprinto/core/widgets/fade_slide_in.dart';
 import 'package:sprinto/core/widgets/glass_filter_chip.dart';
 import 'package:sprinto/core/widgets/gradient_fab.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
@@ -179,24 +180,26 @@ class _ProjectsView extends StatelessWidget {
         _StatusChips(value: statusFilter, onChanged: onStatusChanged),
         const SizedBox(height: AppSpacing.x3),
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: onRefresh,
-            color: context.colors.primary,
-            child: filtered.isEmpty
-                ? const _NoMatchView()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenPad,
-                      AppSpacing.x1,
-                      AppSpacing.screenPad,
-                      AppSpacing.bottomNavInset,
+          child: FadeSlideIn(
+            child: RefreshIndicator(
+              onRefresh: onRefresh,
+              color: context.colors.primary,
+              child: filtered.isEmpty
+                  ? const _NoMatchView()
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPad,
+                        AppSpacing.x1,
+                        AppSpacing.screenPad,
+                        AppSpacing.bottomNavInset,
+                      ),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.x3),
+                      itemBuilder: (_, index) =>
+                          ProjectCard(project: filtered[index]),
                     ),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.x3),
-                    itemBuilder: (_, index) =>
-                        ProjectCard(project: filtered[index]),
-                  ),
+            ),
           ),
         ),
       ],

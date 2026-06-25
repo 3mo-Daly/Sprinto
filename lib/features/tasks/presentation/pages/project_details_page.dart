@@ -9,6 +9,7 @@ import 'package:sprinto/core/theme/glass.dart';
 import 'package:sprinto/core/widgets/app_snackbar.dart';
 import 'package:sprinto/core/widgets/async_state_view.dart';
 import 'package:sprinto/core/widgets/empty_state.dart';
+import 'package:sprinto/core/widgets/fade_slide_in.dart';
 import 'package:sprinto/core/widgets/glass_card.dart';
 import 'package:sprinto/core/widgets/glass_confirm_dialog.dart';
 import 'package:sprinto/core/widgets/glass_filter_chip.dart';
@@ -275,43 +276,46 @@ class _TaskList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      color: context.colors.primary,
-      child: tasks.isEmpty
-          ? ListView(
-              children: <Widget>[
-                const SizedBox(height: 80),
-                Center(
-                  child: Text(
-                    'No tasks in this filter.',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: context.colors.onSurfaceVariant,
+    return FadeSlideIn(
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        color: context.colors.primary,
+        child: tasks.isEmpty
+            ? ListView(
+                children: <Widget>[
+                  const SizedBox(height: 80),
+                  Center(
+                    child: Text(
+                      'No tasks in this filter.',
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                ],
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenPad,
+                  AppSpacing.x2,
+                  AppSpacing.screenPad,
+                  AppSpacing.bottomNavInset,
                 ),
-              ],
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenPad,
-                AppSpacing.x2,
-                AppSpacing.screenPad,
-                AppSpacing.bottomNavInset,
+                itemCount: tasks.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.x3),
+                itemBuilder: (_, index) {
+                  final task = tasks[index];
+                  return TaskTile(
+                    task: task,
+                    onToggle: () => onToggle(task),
+                    onStatusTap: () => onStatusTap(task),
+                    onEdit: () => onEdit(task),
+                    onDelete: () => onDelete(task),
+                  );
+                },
               ),
-              itemCount: tasks.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.x3),
-              itemBuilder: (_, index) {
-                final task = tasks[index];
-                return TaskTile(
-                  task: task,
-                  onToggle: () => onToggle(task),
-                  onStatusTap: () => onStatusTap(task),
-                  onEdit: () => onEdit(task),
-                  onDelete: () => onDelete(task),
-                );
-              },
-            ),
+      ),
     );
   }
 }

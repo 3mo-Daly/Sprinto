@@ -46,15 +46,18 @@ class TaskTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  task.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyLarge?.copyWith(
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: (context.text.bodyLarge ?? const TextStyle()).copyWith(
                     decoration: done ? TextDecoration.lineThrough : null,
                     color: done
                         ? context.colors.onSurfaceVariant
                         : context.colors.onSurface,
+                  ),
+                  child: Text(
+                    task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -121,9 +124,19 @@ class _Checkbox extends StatelessWidget {
                 ]
               : null,
         ),
-        child: done
-            ? const Icon(Icons.check_rounded, size: 16, color: AppColors.white)
-            : null,
+        child: Center(
+          child: AnimatedScale(
+            scale: done ? 1 : 0,
+            duration: const Duration(milliseconds: 260),
+            // A subtle spring overshoot, per the design's check-pop.
+            curve: Curves.easeOutBack,
+            child: const Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: AppColors.white,
+            ),
+          ),
+        ),
       ),
     );
   }

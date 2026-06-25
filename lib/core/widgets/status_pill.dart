@@ -23,7 +23,12 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The surface color eases; the label/dot cross-fade. Both only animate when
+    // the swatch/label actually change (a status change), so scrolling a list of
+    // pills costs nothing.
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.x3,
         vertical: 6,
@@ -32,30 +37,36 @@ class StatusPill extends StatelessWidget {
         color: swatch.surface,
         borderRadius: AppRadius.pillRadius,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (showDot) ...<Widget>[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: swatch.foreground,
-                shape: BoxShape.circle,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        child: Row(
+          key: ValueKey<String>(label),
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (showDot) ...<Widget>[
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: swatch.foreground,
+                  shape: BoxShape.circle,
+                ),
               ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                fontSize: 12,
+                height: 1,
+                fontWeight: AppTypography.semiBold,
+              ).copyWith(color: swatch.foreground),
             ),
-            const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: AppTypography.fontFamily,
-              fontSize: 12,
-              height: 1,
-              fontWeight: AppTypography.semiBold,
-            ).copyWith(color: swatch.foreground),
-          ),
-        ],
+        ),
       ),
     );
   }
