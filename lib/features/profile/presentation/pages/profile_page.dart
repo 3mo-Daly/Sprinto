@@ -3,14 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprinto/core/theme/app_colors.dart';
 import 'package:sprinto/core/theme/app_spacing.dart';
 import 'package:sprinto/core/theme/glass.dart';
+import 'package:sprinto/core/widgets/glass_card.dart';
 import 'package:sprinto/features/auth/domain/entities/user.dart';
 import 'package:sprinto/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:sprinto/features/profile/presentation/widgets/theme_mode_selector.dart';
 
-/// The You tab: the signed-in user's identity and sign-out.
+/// The You tab: the signed-in user's identity and appearance settings.
 ///
-/// Intentionally thin — it reads the current user from [AuthCubit] and never
-/// re-fetches. The theme toggle and settings rows are added in the profile
-/// phase, where this screen drives the ThemeCubit.
+/// Deliberately data-layer-free — it reads the current user from [AuthCubit] and
+/// drives the ThemeCubit. It never re-fetches a user we already hold.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -29,27 +30,37 @@ class ProfilePage extends StatelessWidget {
             AppSpacing.bottomNavInset,
           ),
           children: <Widget>[
-            Center(
+            _Identity(user: user),
+            const SizedBox(height: AppSpacing.x8),
+            const _SectionLabel('Appearance'),
+            const SizedBox(height: AppSpacing.x2),
+            GlassCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _Avatar(initials: user?.initials ?? '?'),
+                  Row(
+                    children: <Widget>[
+                      const _IconChip(icon: Icons.palette_outlined),
+                      const SizedBox(width: AppSpacing.x3),
+                      Text('Theme', style: context.text.bodyLarge),
+                    ],
+                  ),
                   const SizedBox(height: AppSpacing.x4),
-                  Text(
-                    user?.name ?? 'Sprinto user',
-                    style: context.text.headlineSmall,
-                  ),
-                  const SizedBox(height: AppSpacing.x1),
-                  Text(
-                    user?.email ?? '',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: context.colors.onSurfaceVariant,
-                    ),
-                  ),
+                  const ThemeModeSelector(),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.x8),
+            const SizedBox(height: AppSpacing.x6),
             _LogoutButton(onTap: () => context.read<AuthCubit>().logout()),
+            const SizedBox(height: AppSpacing.x5),
+            Center(
+              child: Text(
+                'Sprinto · v1.0.0',
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -57,28 +68,80 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials});
+class _Identity extends StatelessWidget {
+  const _Identity({required this.user});
 
-  final String initials;
+  final User? user;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Container(
+          width: 88,
+          height: 88,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: Glass.accentGradient,
+            boxShadow: <BoxShadow>[
+              BoxShadow(color: context.glass.glow, blurRadius: 22),
+            ],
+          ),
+          child: Text(
+            user?.initials ?? '?',
+            style: context.text.displaySmall?.copyWith(color: AppColors.white),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.x4),
+        Text(user?.name ?? 'Sprinto user', style: context.text.headlineSmall),
+        const SizedBox(height: AppSpacing.x1),
+        Text(
+          user?.email ?? '',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: context.text.labelMedium?.copyWith(
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _IconChip extends StatelessWidget {
+  const _IconChip({required this.icon});
+
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 88,
-      height: 88,
+      width: 36,
+      height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: Glass.accentGradient,
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: context.glass.glow, blurRadius: 22),
-        ],
+        color: context.colors.primaryContainer,
+        borderRadius: BorderRadius.circular(11),
       ),
-      child: Text(
-        initials,
-        style: context.text.displaySmall?.copyWith(color: AppColors.white),
-      ),
+      child: Icon(icon, size: 18, color: context.colors.primary),
     );
   }
 }
