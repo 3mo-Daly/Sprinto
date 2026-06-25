@@ -25,4 +25,52 @@ class ProjectRepositoryImpl implements ProjectRepository {
       return Left(error.toFailure());
     }
   }
+
+  @override
+  Future<Either<Failure, Project>> createProject({
+    required String title,
+    required String description,
+    required ProjectStatus status,
+  }) async {
+    try {
+      final project = await _remote.createProject(
+        title: title,
+        description: description,
+        status: status,
+      );
+      return Right(project);
+    } on AppException catch (error) {
+      return Left(error.toFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, Project>> updateProject({
+    required String id,
+    required String title,
+    required String description,
+    required ProjectStatus status,
+  }) async {
+    try {
+      final project = await _remote.updateProject(
+        id: id,
+        title: title,
+        description: description,
+        status: status,
+      );
+      return Right(project);
+    } on AppException catch (error) {
+      return Left(error.toFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteProject(String id) async {
+    try {
+      await _remote.deleteProject(id);
+      return const Right(unit);
+    } on AppException catch (error) {
+      return Left(error.toFailure());
+    }
+  }
 }

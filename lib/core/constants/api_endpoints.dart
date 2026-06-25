@@ -12,6 +12,7 @@ abstract final class ApiEndpoints {
 
   // Projects
   static const String projects = '/projects';
+  static String project(String id) => '/projects/$id';
 
   // Tasks
   static String tasksForProject(String projectId) =>

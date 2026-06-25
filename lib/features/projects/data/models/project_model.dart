@@ -21,7 +21,7 @@ class ProjectModel extends Project {
     id: json['id'].toString(),
     title: json['title'] as String,
     description: json['description'] as String? ?? '',
-    status: _statusFromWire(json['status'] as String?),
+    status: statusFromWire(json['status'] as String?),
     createdAt: DateTime.parse(json['created_at'] as String),
     taskCount: (json['task_count'] as num?)?.toInt() ?? 0,
     doneCount: (json['done_count'] as num?)?.toInt() ?? 0,
@@ -31,20 +31,20 @@ class ProjectModel extends Project {
     'id': id,
     'title': title,
     'description': description,
-    'status': _statusToWire(status),
+    'status': statusToWire(status),
     'created_at': createdAt.toIso8601String(),
     'task_count': taskCount,
     'done_count': doneCount,
   };
 
-  static ProjectStatus _statusFromWire(String? wire) => switch (wire) {
+  static ProjectStatus statusFromWire(String? wire) => switch (wire) {
     'active' => ProjectStatus.active,
     'on_hold' => ProjectStatus.onHold,
     'completed' => ProjectStatus.completed,
     _ => ProjectStatus.active,
   };
 
-  static String _statusToWire(ProjectStatus status) => switch (status) {
+  static String statusToWire(ProjectStatus status) => switch (status) {
     ProjectStatus.active => 'active',
     ProjectStatus.onHold => 'on_hold',
     ProjectStatus.completed => 'completed',
