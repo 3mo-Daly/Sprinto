@@ -181,15 +181,16 @@ flutter test
 
 ## Screenshots
 
-> Captured on a device; light and dark. _(Placeholders — drop images into
-> `docs/screenshots/`.)_
+Captured on a device, in both themes.
 
 | | Light | Dark |
 | --- | --- | --- |
-| Login | ![](docs/screenshots/login-light.png) | ![](docs/screenshots/login-dark.png) |
-| Projects | ![](docs/screenshots/projects-light.png) | ![](docs/screenshots/projects-dark.png) |
-| Project details | ![](docs/screenshots/details-light.png) | ![](docs/screenshots/details-dark.png) |
-| Profile | ![](docs/screenshots/profile-light.png) | ![](docs/screenshots/profile-dark.png) |
+| Sign in | ![](docs/screenshots/sign_in_light.jpg) | ![](docs/screenshots/sign_in_dark.jpg) |
+| Sign up | ![](docs/screenshots/sign_up_light.jpg) | ![](docs/screenshots/sign_up_dark.jpg) |
+| Projects (Home) | ![](docs/screenshots/home_light.jpg) | ![](docs/screenshots/home_dark.jpeg) |
+| Project details | ![](docs/screenshots/project_tasks_light.jpg) | ![](docs/screenshots/project_tasks_dark.jpg) |
+| New project | ![](docs/screenshots/new_project_light.jpg) | ![](docs/screenshots/new_project_dark.jpg) |
+| Profile | ![](docs/screenshots/profile_light.jpg) | ![](docs/screenshots/profile_dark.jpg) |
 
 ---
 
